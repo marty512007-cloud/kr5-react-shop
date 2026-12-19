@@ -1,0 +1,44 @@
+.contact-link,
+.contact-place,
+.social-links {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.contact-link {
+  width: fit-content;
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.contact-place {
+  align-items: flex-start;
+}
+.contact-place svg {
+  margin-top: 4px;
+}
+.contact-link svg,
+.contact-place svg {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+}
+.social-links {
+  flex-wrap: wrap;
+  column-gap: 18px;
+  row-gap: 4px;
+}
+.site-footer__address {
+  display: grid;
+  gap: 10px;
+}
+.site-footer__address .contact-link {
+  color: inherit;
+}
+.site-footer__address .contact-link:hover {
+  color: white;
+}
+.contacts__row dd,
+.site-footer__col {
+  min-width: 0;
+}

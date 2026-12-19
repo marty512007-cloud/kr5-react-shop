@@ -1,3 +1,5 @@
+import { MapPin } from "lucide-react";
+import { ContactLink, SocialLinks } from "./ContactLinks";
 import { Link } from "react-router-dom";
 
 export default function Footer() {
@@ -48,18 +50,13 @@ export default function Footer() {
             Связаться
           </h2>
           <address className="site-footer__address">
-            Москва, ул. Большая Грузинская, 12
-            <br />
-            <a className="site-footer__link" href="tel:+74955550123">
-              +7 (495) 555-01-23
-            </a>
-            <br />
-            <a
-              className="site-footer__link"
-              href="mailto:hello@podokonnik.example"
-            >
-              hello@podokonnik.example
-            </a>
+            <div className="contact-place">
+              <MapPin aria-hidden="true" />
+              <span>Москва, ул. Большая Грузинская, 12</span>
+            </div>
+            <ContactLink type="email" />
+            <SocialLinks />
+            <ContactLink type="phone" />
           </address>
         </section>
         <section className="site-footer__col" aria-labelledby="footer-hours">

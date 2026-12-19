@@ -1,3 +1,4 @@
+import { ContactLink, SocialLinks } from "../components/ContactLinks";
 import { Link } from "react-router-dom";
 import { useState } from "react";
 import { useShop, price } from "../shop";
@@ -555,17 +556,21 @@ export function Contacts() {
                   </dd>
                 </div>
                 <div className="contacts__row">
-                  <dt>Телефон</dt>
+                  <dt>E-mail</dt>
                   <dd>
-                    <a href="tel:+74955550123">+7 (495) 555-01-23</a>
+                    <ContactLink type="email" />
                   </dd>
                 </div>
                 <div className="contacts__row">
-                  <dt>E-mail</dt>
+                  <dt>Телефон</dt>
                   <dd>
-                    <a href="mailto:hello@podokonnik.example">
-                      hello@podokonnik.example
-                    </a>
+                    <ContactLink type="phone" />
+                  </dd>
+                </div>
+                <div className="contacts__row">
+                  <dt>Соцсети</dt>
+                  <dd>
+                    <SocialLinks />
                   </dd>
                 </div>
                 <div className="contacts__row">
