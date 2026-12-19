@@ -556,15 +556,19 @@ export function Contacts() {
                   </dd>
                 </div>
                 <div className="contacts__row">
-                  <dt>E-mail</dt>
-                  <dd>
-                    <ContactLink type="email" />
-                  </dd>
-                </div>
-                <div className="contacts__row">
                   <dt>Телефон</dt>
                   <dd>
                     <ContactLink type="phone" />
+                  </dd>
+                </div>
+                <div className="contacts__row">
+                  <dt>Часы работы</dt>
+                  <dd>Ежедневно, 10:00–21:00</dd>
+                </div>
+                <div className="contacts__row">
+                  <dt>E-mail</dt>
+                  <dd>
+                    <ContactLink type="email" />
                   </dd>
                 </div>
                 <div className="contacts__row">
@@ -572,10 +576,6 @@ export function Contacts() {
                   <dd>
                     <SocialLinks />
                   </dd>
-                </div>
-                <div className="contacts__row">
-                  <dt>Часы работы</dt>
-                  <dd>Ежедневно, 10:00–21:00</dd>
                 </div>
               </dl>
 
