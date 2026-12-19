@@ -528,6 +528,9 @@ export function CatalogPage() {
                   >
                     Скопировать ссылку
                   </button>
+                  <Link className="button button--secondary" to="/sets">
+                    Набор по бюджету
+                  </Link>
                 </div>
                 {!!saved.length && (
                   <details>

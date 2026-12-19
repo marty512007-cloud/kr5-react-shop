@@ -1,14 +1,8 @@
+import Sets from "./pages/Sets";
 import Footer from "./components/Footer";
 import { useEffect, useState } from "react";
 import { Routes, Route, NavLink, Link, useLocation } from "react-router-dom";
-import {
-  Heart,
-  ShoppingBag,
-  Moon,
-  Sun,
-  ChartNoAxesColumn,
-  ArrowRight,
-} from "lucide-react";
+import { Heart, Gift, ChartNoAxesColumn } from "lucide-react";
 import { Shop, useSaved, useLoad, Loading, toggle, useShop } from "./shop";
 import { getProducts } from "./api/productsApi";
 import { ProductList, Details } from "./components/Products";
@@ -18,7 +12,7 @@ import { CartPage, OrderPage } from "./pages/Checkout";
 import { HomePage, CarePage, Contacts, NotFoundPage } from "./pages/Store";
 import { useRef } from "react";
 function Header() {
-  const { cart, fav, compare, dark, setDark } = useShop();
+  const { cart, fav, compare } = useShop();
   const [menu, toggleMenu] = useState(false),
     [drawer, show] = useState(false),
     [top, setTop] = useState(false);
@@ -162,9 +156,9 @@ function Header() {
               ))}
             </ul>
             <div className="tools">
-              <button title="Сменить тему" onClick={() => setDark(!dark)}>
-                {dark ? <Sun /> : <Moon />}
-              </button>
+              <Link title="Набор по бюджету" to="/sets">
+                <Gift />
+              </Link>
               <Link title="Сравнение" to="/compare">
                 <ChartNoAxesColumn />
                 {compare.length || ""}
@@ -227,20 +221,19 @@ export default function App() {
     [fav, setFav] = useSaved("favorites", []),
     [compare, setCompare] = useSaved("compare", []),
     [recent, setRecent] = useSaved("recent", []),
-    [dark, setDark] = useSaved("dark", false),
     [garden, setGarden] = useSaved("garden", {}),
     [orders, setOrders] = useSaved("orders", []);
   const [quick, setQuick] = useState(null),
     [notice, setNotice] = useState(null);
   const { pathname, hash } = useLocation();
-  useEffect(() => {
-    document.documentElement.classList.toggle("dark", dark);
-  }, [dark]);
+
   useEffect(() => {
     if (hash && state.data)
       document.getElementById(hash.slice(1))?.scrollIntoView();
   }, [hash, state.data]);
-  const extra = ["/cart", "/history", "/order", "/compare"].includes(pathname);
+  const extra = ["/cart", "/history", "/order", "/compare", "/sets"].includes(
+    pathname,
+  );
   useEffect(() => {
     if (!hash) window.scrollTo({ top: 0, behavior: "instant" });
     setQuick(null);
@@ -283,8 +276,7 @@ export default function App() {
         setQuick,
         recent,
         setRecent,
-        dark,
-        setDark,
+
         garden,
         setGarden,
         orders,
@@ -292,7 +284,7 @@ export default function App() {
         tell,
       }}
     >
-      <div className={dark ? "site dark" : "site"}>
+      <div className="site">
         <Header />
         <main
           id="main"
@@ -323,6 +315,7 @@ export default function App() {
                   </>
                 }
               />
+              <Route path="/sets" element={<Sets />} />
               <Route path="/compare" element={<Compare />} />
               <Route path="/care" element={<CarePage />} />
               <Route path="/history" element={<History />} />

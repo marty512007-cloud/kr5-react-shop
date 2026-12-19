@@ -212,3 +212,25 @@
 .extra .cart-drawer__form .order-form__group input {
   max-width: 100%;
 }
+.bundle {
+  padding: 24px 0;
+  border-top: 1px solid var(--color-border);
+}
+.bundle-items {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(230px, 100%), 1fr));
+  gap: 16px;
+  margin: 18px 0;
+}
+.bundle-items a {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+}
+.bundle-items img {
+  border-radius: var(--radius-md);
+}
+.bundle-items a:hover {
+  text-decoration: underline;
+}

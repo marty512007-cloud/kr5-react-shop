@@ -36,6 +36,7 @@ try {
       "history",
       "compare",
       "favorites",
+      "sets",
     ]) {
       await go(path);
       if (path === "contacts") {
@@ -86,9 +87,13 @@ try {
   await page.getByTitle("Сравнить", { exact: true }).nth(1).click();
   await title("Сравнение");
   await page.locator("th").filter({ hasText: "Рейтинг" }).waitFor();
-  await title("Сменить тему");
-  await page.reload();
-  await page.locator("html.dark").waitFor();
+  await title("Набор по бюджету");
+  await page.getByLabel("Бюджет, ₽").fill("100");
+  await check("Минимальная стоимость");
+  await page.getByLabel("Бюджет, ₽").fill("5000");
+  await click("Весь набор в корзину");
+  await page.locator(".line").nth(2).waitFor();
+  assert.equal(await page.locator(".line").count(), 3);
   await go("catalog/1");
   await check("Похожие растения");
   await click("+ Добавить в мои растения");
