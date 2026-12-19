@@ -5,7 +5,9 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "test": "node tests/shop.mjs",
+    "pages": "vite build --base=/kr5-react-shop/"
   },
   "keywords": [],
   "author": "",
