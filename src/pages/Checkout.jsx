@@ -21,15 +21,16 @@ function useBill() {
       : normalized === "ЗЕЛЕНЬ500" && sum >= 3000
         ? 500
         : 0;
-  const delivery = !sum
-    ? 0
-    : zone === "outside"
-      ? 990
-      : sum - discount >= 5000
-        ? 0
-        : zone === "center"
-          ? 390
-          : 590;
+  const delivery =
+    !sum || zone === "pickup"
+      ? 0
+      : zone === "outside"
+        ? 990
+        : sum - discount >= 5000
+          ? 0
+          : zone === "center"
+            ? 390
+            : 590;
   return {
     lines,
     code,
@@ -52,14 +53,32 @@ function Bill({ bill: b }) {
         Скидка · {money(b.discount)}
         <br />
         Доставка · {money(b.delivery)}
+        {!!b.services && (
+          <>
+            <br />
+            Услуги · {money(b.services)}
+          </>
+        )}
       </p>
       <h2>Итого {money(b.total)}</h2>
     </div>
   );
 }
-export function CartPage() {
+export function CartPage({ drawer = false }) {
+  const [done, finish] = useState(false);
   const { cart, setCart } = useShop(),
     b = useBill();
+  function resize(i, size) {
+    const row = cart[i];
+    const other = cart.findIndex((x) => x.id === row.id && x.size === size);
+    setCart(
+      other < 0
+        ? cart.map((x, j) => (i === j ? { ...x, size } : x))
+        : cart
+            .map((x, j) => (j === other ? { ...x, qty: x.qty + row.qty } : x))
+            .filter((_, j) => i !== j),
+    );
+  }
   function change(i, qty) {
     setCart(
       cart
@@ -69,9 +88,14 @@ export function CartPage() {
   }
   return (
     <>
-      <h1>Корзина</h1>
+      {!drawer && <h1>Корзина</h1>}
       <Link to="/history">Мои заявки →</Link>
-      {!cart.length ? (
+      {done && !cart.length ? (
+        <p role="status">
+          Заявка подготовлена. Для подтверждения позвоните по номеру +7 (495)
+          555-01-23.
+        </p>
+      ) : !cart.length ? (
         <p>
           Корзина пуста. <Link to="/catalog">Выбрать растения →</Link>
         </p>
@@ -82,9 +106,16 @@ export function CartPage() {
               <div className="line row" key={id + size}>
                 {p && <img width="84" src={img(p)} alt="" />}
                 <div>
-                  <h3>
-                    {p?.title || "Товар недоступен"} · {size}
-                  </h3>
+                  <h3>{p?.title || "Товар недоступен"}</h3>
+                  <select
+                    aria-label={"Размер горшка: " + p?.title}
+                    value={size}
+                    onChange={(e) => resize(i, e.target.value)}
+                  >
+                    <option value="S">S, горшок 12 см</option>
+                    <option value="M">M, горшок 17 см</option>
+                    <option value="L">L, горшок 21 см</option>
+                  </select>
                   {p && money(price(p, size) * qty)}
                 </div>
                 <div className="row">
@@ -104,13 +135,14 @@ export function CartPage() {
           </div>
           <section className="panel">
             <label>
-              Район доставки
+              Получение
               <select
                 value={b.zone}
                 onChange={(e) => b.setZone(e.target.value)}
               >
                 <option value="center">Центр Москвы</option>
                 <option value="mkad">В пределах МКАД</option>
+                <option value="pickup">Самовывоз из шоурума · бесплатно</option>
                 <option value="outside">За МКАД до 20 км</option>
               </select>
             </label>
@@ -136,6 +168,9 @@ export function CartPage() {
           </section>
         </div>
       )}
+      {drawer && cart.length > 0 && b.valid && (
+        <OrderForm b={b} onDone={() => finish(true)} inline />
+      )}
     </>
   );
 }
@@ -146,8 +181,12 @@ const empty = {
   item: "",
   comment: "",
   address: "",
+  date: "",
+  time: "12:00–15:00",
+  kit: false,
+  repot: false,
 };
-function validate(f, agree) {
+function validate(f, agree, pickup) {
   const errors = {};
   if (!/^[\p{L}][\p{L} ’'-]{1,59}$/u.test(f.name.trim()))
     errors.name = "Укажите имя, минимум две буквы";
@@ -156,16 +195,27 @@ function validate(f, agree) {
   if (!/^(\+7|8)\d{10}$/.test(f.phone.replace(/[ ()-]/g, "")))
     errors.phone = "Введите номер в формате +7 999 123-45-67";
   if (!f.item) errors.item = "Выберите товар или тему";
-  if (f.item === "cart" && f.address.trim().length < 5)
+  if (f.item === "cart" && !pickup && f.address.trim().length < 5)
     errors.address = "Укажите улицу и дом";
   if (f.comment.trim().length < 3)
     errors.comment = "Добавьте комментарий от трёх символов";
   if (!agree) errors.agree = "Подтвердите согласие";
+  if (f.item === "cart" && f.date && f.date < today())
+    errors.date = "Выберите сегодняшнюю или более позднюю дату";
   return errors;
 }
+function today() {
+  const d = new Date();
+  return new Date(d.getTime() - d.getTimezoneOffset() * 60000)
+    .toISOString()
+    .slice(0, 10);
+}
 export function OrderPage() {
+  const b = useBill();
+  return <OrderForm b={b} />;
+}
+function OrderForm({ b, inline = false, onDone }) {
   const { products, cart, setCart, setOrders } = useShop(),
-    b = useBill(),
     [params] = useSearchParams();
   const [draft, save] = useSaved("draft", null);
   const available = products.filter((p) => p.isAvailable);
@@ -175,7 +225,7 @@ export function OrderPage() {
     ...available.map((p) => [String(p.id), p.title]),
   ];
   const [f, set] = useState(() => {
-    const item = params.get("item") || draft?.item;
+    const item = inline ? "cart" : params.get("item") || draft?.item;
     return {
       ...empty,
       ...draft,
@@ -186,6 +236,19 @@ export function OrderPage() {
     [errors, show] = useState({}),
     [status, mark] = useState("");
   const isCart = f.item === "cart";
+  const pickup = b.zone === "pickup";
+  const services = (f.kit ? 490 : 0) + (f.repot ? 350 : 0);
+  function service(k) {
+    return {
+      type: "checkbox",
+      checked: f[k],
+      onChange: (e) => {
+        const next = { ...f, [k]: e.target.checked };
+        set(next);
+        save(next);
+      },
+    };
+  }
   function field(k) {
     return {
       value: f[k],
@@ -202,7 +265,7 @@ export function OrderPage() {
   const error = (k) => errors[k] && <small role="alert">{errors[k]}</small>;
   async function submit(e) {
     e.preventDefault();
-    const issues = validate(f, agree);
+    const issues = validate(f, agree, pickup);
     show(issues);
     if (Object.keys(issues).length) return;
     mark("busy");
@@ -210,11 +273,22 @@ export function OrderPage() {
       ? cart
       : f.item === "question"
         ? []
-        : [{ id: Number(f.item), qty: 1, size: "S" }];
+        : [
+            {
+              id: Number(f.item),
+              qty: 1,
+              size: ["M", "L"].includes(params.get("size"))
+                ? params.get("size")
+                : "S",
+            },
+          ];
     const total = isCart
-      ? b.total
+      ? b.total + services
       : items.length
-        ? price(products.find((p) => p.id === items[0].id))
+        ? price(
+            products.find((p) => p.id === items[0].id),
+            items[0].size,
+          )
         : 0;
     try {
       await submitOrder({
@@ -222,7 +296,7 @@ export function OrderPage() {
         agree,
         items,
         total,
-        address: isCart ? f.address : "",
+        address: isCart && !pickup ? f.address : "",
         zone: isCart ? b.zone : null,
         promo: isCart ? b.code : null,
       });
@@ -231,11 +305,15 @@ export function OrderPage() {
           [{ items, total, time: Date.now() }, ...old].slice(0, 20),
         );
       if (isCart) {
+        if (inline) {
+          localStorage.removeItem("kr5:draft");
+          onDone();
+        }
         setCart([]);
         b.setCode("");
       }
       save(null);
-      set(empty);
+      set(inline ? { ...empty, item: "cart" } : empty);
       consent(false);
       mark("done");
     } catch {
@@ -257,8 +335,12 @@ export function OrderPage() {
     );
   return (
     <>
-      <h1>Оставить заявку</h1>
-      <form onSubmit={submit} noValidate>
+      {inline ? <h2>Оформление заказа</h2> : <h1>Оставить заявку</h1>}
+      <form
+        className="order-form cart-drawer__form"
+        onSubmit={submit}
+        noValidate
+      >
         <fieldset disabled={status === "busy"}>
           {[
             ["name", "Имя", "text"],
@@ -271,26 +353,63 @@ export function OrderPage() {
               {error(k)}
             </label>
           ))}
-          <label>
-            Растение или тема
-            <select {...field("item")}>
-              <option value="">Выберите тему</option>
-              {options.map(([k, t]) => (
-                <option key={k} value={k}>
-                  {t}
-                </option>
-              ))}
-            </select>
-            {error("item")}
-          </label>
+          {!inline && (
+            <label>
+              Растение или тема
+              <select {...field("item")}>
+                <option value="">Выберите тему</option>
+                {options.map(([k, t]) => (
+                  <option key={k} value={k}>
+                    {t}
+                  </option>
+                ))}
+              </select>
+              {error("item")}
+            </label>
+          )}
           {isCart && (
             <>
-              <Bill bill={b} />
-              <label>
-                Адрес доставки
-                <input {...field("address")} />
-                {error("address")}
-              </label>
+              <fieldset className="order-form__group">
+                <legend>Получение</legend>
+                {pickup ? (
+                  <p>Самовывоз · Большая Грузинская, 12</p>
+                ) : (
+                  <label>
+                    Адрес доставки
+                    <input {...field("address")} />
+                    {error("address")}
+                  </label>
+                )}
+                <label>
+                  Дата
+                  <input type="date" min={today()} {...field("date")} />
+                  {error("date")}
+                </label>
+                <label>
+                  Интервал
+                  <select {...field("time")}>
+                    {[
+                      "09:00–12:00",
+                      "12:00–15:00",
+                      "15:00–18:00",
+                      "18:00–22:00",
+                    ].map((t) => (
+                      <option key={t}>{t}</option>
+                    ))}
+                  </select>
+                </label>
+              </fieldset>
+              <fieldset className="order-form__group">
+                <legend>Услуги</legend>
+                <label>
+                  <input {...service("kit")} /> Набор для ухода (+490 ₽)
+                </label>
+                <label>
+                  <input {...service("repot")} /> Пересадка в кашпо побольше
+                  (+350 ₽)
+                </label>
+              </fieldset>
+              <Bill bill={{ ...b, services, total: b.total + services }} />
             </>
           )}
           <label>
@@ -326,7 +445,7 @@ export function OrderPage() {
               className="light"
               type="button"
               onClick={() => {
-                set(empty);
+                set(inline ? { ...empty, item: "cart" } : empty);
                 save(null);
                 consent(false);
                 show({});

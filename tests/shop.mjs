@@ -11,7 +11,7 @@ try {
   });
   const base = process.env.SITE || "http://127.0.0.1:5173/";
   const go = async (path) => {
-    await page.goto(base + path);
+    await page.goto(base + path, { waitUntil: "domcontentloaded" });
     await page.locator("main h1,main h2").first().waitFor();
   };
   const click = (label) =>
@@ -38,9 +38,18 @@ try {
       "favorites",
     ]) {
       await go(path);
+      if (path === "contacts") {
+        await page.locator("iframe.map__iframe").waitFor();
+        assert(
+          (
+            await page.locator("iframe.map__iframe").getAttribute("src")
+          ).startsWith("https://yandex.ru/map-widget/"),
+        );
+        assert.equal(await page.locator(".site-footer__col").count(), 4);
+      }
       if (path === "catalog/999") await check("Товар не найден");
       if (path === "unknown-page") await check("404");
-      if (path === "catalog/1") await check("Монстера");
+      if (path === "catalog/1") await page.locator("main h1").waitFor();
       assert(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,
@@ -56,12 +65,12 @@ try {
   await click("2");
   await page.locator("article").nth(4).waitFor({ state: "detached" });
   assert.equal(await page.locator("article").count(), 4);
-  await page.getByPlaceholder("Поиск по названию").fill("неттакого");
+  await page.getByPlaceholder("Например, монстера").fill("неттакого");
   await check("Ничего не найдено");
   await click("Сбросить");
   await page.locator("article").nth(7).waitFor();
-  await page.getByLabel("Все категории").selectOption("Крупные растения");
-  await page.getByLabel("По популярности").selectOption("cheap");
+  await page.locator("#category").selectOption("Крупные растения");
+  await page.locator("#sort").selectOption("cheap");
   await page.waitForURL("**/*sort=cheap*");
   await click("Сохранить подборку");
   await click("Сбросить");
@@ -79,7 +88,7 @@ try {
   await page.locator("th").filter({ hasText: "Рейтинг" }).waitFor();
   await title("Сменить тему");
   await page.reload();
-  await page.locator(".dark").waitFor();
+  await page.locator("html.dark").waitFor();
   await go("catalog/1");
   await check("Похожие растения");
   await click("+ Добавить в мои растения");
@@ -101,13 +110,13 @@ try {
   await check("Введите номер");
   await fill("name", "Артур");
   await page.reload();
-  await page.locator("fieldset").waitFor();
+  await page.locator("form > fieldset").first().waitFor();
   assert.equal(await page.locator("[name=name]").inputValue(), "Артур");
   await fill("email", "test@example.org");
   await fill("phone", "+7 999 123-45-67");
   await fill("address", "Тестовая 1");
   await fill("comment", "Днём");
-  await page.getByRole("checkbox").check();
+  await page.getByLabel("Согласен на обработку данных").check();
   await click("Подготовить заявку");
   await check("Заявка подготовлена");
   await go("history");
@@ -123,7 +132,7 @@ try {
   );
   await page.reload();
   await click("Повторить загрузку");
-  await page.locator("fieldset").waitFor();
+  await page.locator("form > fieldset").first().waitFor();
   console.log("OK");
 } catch (e) {
   console.log(

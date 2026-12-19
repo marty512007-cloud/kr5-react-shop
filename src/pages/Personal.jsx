@@ -76,7 +76,7 @@ export function Care() {
   const { garden, setGarden, products } = useShop();
   return (
     <>
-      <h1>Мои растения</h1>
+      <h2>Мои растения</h2>
       <p>
         Добавьте растение с его страницы и настройте интервал проверки. Перед
         поливом убедитесь, что грунт успел подсохнуть настолько, насколько нужно
@@ -130,14 +130,6 @@ export function Care() {
             </section>
           );
         })}
-      <h2>Как ухаживать</h2>
-      {products.map((p) => (
-        <details key={p.id}>
-          <summary>{p.title}</summary>
-          <p>{p.description}</p>Свет — {p.lightText}. Полив — {p.waterText}.{" "}
-          <Link to={"/catalog/" + p.id}>Подробнее →</Link>
-        </details>
-      ))}
     </>
   );
 }
