@@ -54,9 +54,9 @@ export default function Footer() {
               <MapPin aria-hidden="true" />
               <span>Москва, ул. Большая Грузинская, 12</span>
             </div>
+            <ContactLink type="phone" />
             <ContactLink type="email" />
             <SocialLinks />
-            <ContactLink type="phone" />
           </address>
         </section>
         <section className="site-footer__col" aria-labelledby="footer-hours">
